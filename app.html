@@ -409,9 +409,9 @@ function viewPhoto(key, which) {
 }
 function recTable(rows, withName) {
   if (!rows || !rows.length) return '<p class="mut">ไม่มีรายการ</p>';
-  return '<div class="scroll"><table><tr><th>วันที่</th>' + (withName ? '<th>พนักงาน</th>' : '') + '<th>กะ</th><th>เข้า / ออก</th><th>สาย / กลับก่อน</th><th>ชม.ทำงาน</th><th>OT</th><th>สถานะ</th></tr>' +
+  return '<div class="scroll"><table><tr><th>วันที่</th>' + (withName ? '<th>พนักงาน</th>' : '') + '<th>กะ</th><th>เข้า / ออก</th><th>สาย / กลับก่อน</th><th>ชม.ทำงาน</th>' + (isMgr() ? '<th>OT</th>' : '') + '<th>สถานะ</th></tr>' +
     rows.map(r => '<tr><td>' + esc(dmy(r.date)) + (r.holiday ? ' <span class="chip">' + esc(r.holiday) + '</span>' : '') + '</td>' + (withName ? '<td>' + esc(r.name) + '<div class="sm mut">' + esc(r.dept) + '</div></td>' : '') +
-      '<td>' + esc(r.shift || 'นอกตาราง') + '</td><td>' + hm(r.inAt) + ' / ' + hm(r.outAt) + (r.edited ? ' <span class="chip">แก้ไข</span>' : '') + (r.via === 'chat' ? ' <span class="chip" title="ลงเวลาผ่านแชต LINE">💬</span>' : '') + (r.outingMin ? ' <span class="sm">ออกนอก ' + r.outingMin + ' น.</span>' : '') + '</td><td>' + r.lateMin + ' / ' + r.earlyMin + ' นาที</td><td>' + (r.workMin / 60).toFixed(1) + '</td><td>' + (r.otHours ? r.otHours + ' ชม.' : '—') + '</td><td>' + chip(r.status) + (r.leave ? ' <span class="sm">' + esc(r.leave) + '</span>' : '') +
+      '<td>' + esc(r.shift || 'นอกตาราง') + '</td><td>' + hm(r.inAt) + ' / ' + hm(r.outAt) + (r.edited ? ' <span class="chip">แก้ไข</span>' : '') + (r.via === 'chat' ? ' <span class="chip" title="ลงเวลาผ่านแชต LINE">💬</span>' : '') + (r.outingMin ? ' <span class="sm">ออกนอก ' + r.outingMin + ' น.</span>' : '') + '</td><td>' + r.lateMin + ' / ' + r.earlyMin + ' นาที</td><td>' + (r.workMin / 60).toFixed(1) + '</td>' + (isMgr() ? '<td>' + (r.otHours ? r.otHours + ' ชม.' : '—') + '</td>' : '') + '<td>' + chip(r.status) + (r.leave ? ' <span class="sm">' + esc(r.leave) + '</span>' : '') +
       (withName && BOOT.photoView && (r.inPhoto || r.outPhoto) ? '<div class="sm">' + photoBtns(r) + '</div>' : '') + '</td></tr>').join('') + '</table></div>';
 }
 
@@ -602,7 +602,7 @@ async function viewRequests() {
     const list = await call('listRequests', ['']);
     const TY = { leave: 'ลา', ot: 'OT', timefix: 'แก้เวลา', swapoff: 'สลับวันหยุด', swapshift: 'สลับกะ' }, SS = { pending: 'รออนุมัติ', approved: 'อนุมัติแล้ว', rejected: 'ไม่อนุมัติ' };
     $('#view').innerHTML = '<div class="card"><h2>ยื่นคำขอ</h2><p class="sm mut">ลาและ OT ต้องยื่นและให้ผู้จัดการกดอนุมัติเท่านั้น · ไม่มีใบลาที่อนุมัติ = นับเป็นขาดงาน · OT ที่ไม่ได้อนุมัติไม่นับ</p>' +
-      '<div class="row"><div><label>ประเภท</label><select id="rt" onchange="reqFields()"><option value="leave">ใบลา</option><option value="ot">ขอ OT</option><option value="timefix">ขอแก้เวลา (ลืมลง)</option><option value="swapoff">ขอสลับวันหยุด</option><option value="swapshift">ขอสลับกะ / เปลี่ยนเวลาเข้างาน</option></select></div>' +
+      '<div class="row"><div><label>ประเภท</label><select id="rt" onchange="reqFields()"><option value="leave">ใบลา</option>' + (isMgr() ? '<option value="ot">ขอ OT</option>' : '') + '<option value="timefix">ขอแก้เวลา (ลืมลง)</option><option value="swapoff">ขอสลับวันหยุด</option><option value="swapshift">ขอสลับกะ / เปลี่ยนเวลาเข้างาน</option></select></div>' +
       (isMgr() ? '<div><label>แทนพนักงาน (ถ้ามี)</label><select id="re"><option value="">ตัวฉันเอง</option></select></div>' : '') + '</div><div id="rf"></div><p><button class="pri" id="rbtn" onclick="sendReq()">ส่งคำขอ</button></p></div>' +
       '<div class="card"><h2>รายการคำขอ</h2>' + autoBar(list) + '<div class="scroll"><table><tr><th>ประเภท</th><th>พนักงาน</th><th>วันที่</th><th>รายละเอียด</th><th>สถานะ</th><th></th></tr>' +
       (list.length ? list.map(r => '<tr><td>' + TY[r.type] + '</td><td>' + esc(r.empName) + '</td><td>' + esc(dmy(r.date)) + (r.dateTo && r.dateTo !== r.date && r.type !== 'swapoff' ? '–' + esc(dmy(r.dateTo)) : '') + '</td><td>' +
